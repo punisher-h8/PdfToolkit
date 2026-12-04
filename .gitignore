@@ -7,3 +7,15 @@ captures/
 *.jks
 *.keystore
 keystore.properties
+.kotlin/
+*.log
+.externalNativeBuild/
+.cxx/
+*.aab
+*.apk
+output-metadata.json
+misc.xml
+deploymentTargetDropDown.xml
+render.experimental.xml
+google-services.json
+*.hprof
