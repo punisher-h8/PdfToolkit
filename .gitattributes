@@ -1,0 +1,8 @@
+# Keep shell scripts with LF so ./gradlew runs on Linux CI even when committed from Windows.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.jar binary
+*.ttf binary
+*.png binary
+*.webp binary
+*.traineddata binary

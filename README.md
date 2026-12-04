@@ -3,8 +3,7 @@
 Offline Android app for editing, converting and protecting PDF files. Arabic and English (RTL), 8 colour themes, light/dark/AMOLED.
 Developer: **Wisam Al-Kinany / وسام الكناني**
 
-> **Status:** the source has been written and checked for syntax, but it has **never been compiled or run on a device**
-> (no Android SDK was available where it was written). Expect to fix a few compile errors on the first build, and test every tool.
+> **Status:** the project compiles (debug + minified release, lint clean). It has **not yet been tested on a device**: test every tool, especially in the release build (R8 is on).
 
 ## Tools
 - **Organize**: drag-to-reorder page grid (rotate / duplicate / delete / blank page / insert another PDF / reverse), merge, split, extract, delete, rotate, crop.
@@ -25,8 +24,9 @@ Developer: **Wisam Al-Kinany / وسام الكناني**
 1. Open the folder in Android Studio (Koala or newer, JDK 17), let Gradle sync, press Run. Or `./gradlew assembleRelease`.
 2. Or push to GitHub: `.github/workflows/build-apk.yml` builds the APK and uploads it as an artifact.
 3. The app needs the JitPack repository (already in `settings.gradle.kts`) for Tesseract4Android.
-4. Release builds are signed with the debug key unless you set `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
-5. APK size is about 30–40 MB because it bundles OCR models (~5.5 MB) and native OCR libraries for arm64-v8a and armeabi-v7a.
+4. Release signing: put `storeFile`, `storePassword`, `keyAlias`, `keyPassword` in a git-ignored `keystore.properties` at the project root, or set `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`. In GitHub add the secrets `KEYSTORE_BASE64` (base64 of the .jks), `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`. Without them the build is signed with the debug key (Google Play rejects it).
+5. The release APK is about 27 MB (the AAB is 20 MB; Play delivers only the ABI each phone needs) because it bundles OCR models (~5.5 MB) and native OCR libraries for arm64-v8a and armeabi-v7a.
+6. CI runs lint and unit tests, builds the APK and the AAB (for Google Play), and keeps `mapping.txt` (needed to read crash stack traces from the minified build). Pushing a tag like `v2.1.0` publishes a GitHub Release.
 
 ## Project notes
 - Strings live in one table: `tools/gen_strings.py` generates `values/strings.xml` and `values-ar/strings.xml` and cross-checks the keys used in code. Run it after editing the table.

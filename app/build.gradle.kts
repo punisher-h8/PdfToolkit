@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -21,24 +23,39 @@ android {
         }
     }
 
-    // Optional: sign the release build with your own keystore by setting these
-    // environment variables. If they are not set, the release APK is signed with
-    // the debug key so that it can still be installed directly on a device.
+    // Release signing. Values come from environment variables (CI) or from a
+    // local, git-ignored `keystore.properties` file in the project root:
+    //   storeFile=C:/keys/pdftoolkit.jks
+    //   storePassword=...
+    //   keyAlias=pdftoolkit
+    //   keyPassword=...
+    // Without them the release build is signed with the debug key: fine for
+    // installing on your own phone, but Google Play will reject it.
     signingConfigs {
-        val keystorePath = System.getenv("KEYSTORE_FILE")
+        val props = Properties()
+        val propsFile = rootProject.file("keystore.properties")
+        if (propsFile.exists()) propsFile.inputStream().use { props.load(it) }
+        fun value(env: String, key: String): String? = System.getenv(env) ?: props.getProperty(key)
+
+        val keystorePath = value("KEYSTORE_FILE", "storeFile")
         if (keystorePath != null && File(keystorePath).exists()) {
             create("release") {
                 storeFile = File(keystorePath)
-                storePassword = System.getenv("KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("KEY_ALIAS")
-                keyPassword = System.getenv("KEY_PASSWORD")
+                storePassword = value("KEYSTORE_PASSWORD", "storePassword")
+                keyAlias = value("KEY_ALIAS", "keyAlias")
+                keyPassword = value("KEY_PASSWORD", "keyPassword")
             }
+        } else {
+            logger.warn("PdfToolkit: no release keystore found, the release build will be signed with the DEBUG key.")
         }
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8: removes unused code and resources, shrinks the APK/AAB.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
@@ -54,6 +71,12 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    lint {
+        // False positive with the K2 compiler: the producer lambdas do assign `value`
+        // (through withContext), but lint does not see it.
+        disable += "ProduceStateDoesNotAssignValue"
     }
 
     packaging {
