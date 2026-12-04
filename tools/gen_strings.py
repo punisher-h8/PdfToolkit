@@ -224,6 +224,8 @@ T = [
 ("scan_filter_bw", "Black and white", "أبيض وأسود"),
 ("scan_crop", "Crop", "قص"),
 ("scan_crop_hint", "Drag the four corners onto the corners of the paper", "اسحب الزوايا الأربع إلى زوايا الورقة"),
+("scan_file_name", "File name", "اسم الملف"),
+("scan_file_name_hint", "The PDF is saved and shared with this name. You can change it after creating too.", "يُحفظ ملف PDF ويُشارك بهذا الاسم، ويمكنك تغييره بعد الإنشاء أيضاً."),
 # --- compare report
 ("cmp_title", "PDF comparison report", "تقرير مقارنة ملفات PDF"),
 ("cmp_summary", "Pages with differences: %1$d of %2$d", "الصفحات المختلفة: %1$d من %2$d"),

@@ -338,9 +338,11 @@ class PdfEngine(internal val ctx: Context) {
     fun imagesToPdf(
         uris: List<Uri>, fitA4: Boolean, quality: Float,
         progress: (Float) -> Unit = {},
+        baseName: String = "images",
     ): List<File> {
         val dir = Files.newJobDir(ctx)
-        val out = outFile(dir, "images", "")
+        // "$baseName.pdf" so that a dot inside the chosen name is kept by Files.baseName.
+        val out = outFile(dir, "$baseName.pdf", "")
         val doc = PDDocument(MemoryUsageSetting.setupTempFileOnly())
         try {
             uris.forEachIndexed { i, uri ->

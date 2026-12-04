@@ -74,6 +74,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.math.hypot
 import kotlin.math.min
 
@@ -96,6 +99,25 @@ private fun detectCorners(ctx: Context, file: File): List<Float>? = runCatching 
     val bmp = ImageUtil.decode(ctx, Uri.fromFile(file), 900)
     PageDetector.detect(bmp).also { bmp.recycle() }
 }.getOrNull()
+
+/** Default name of a new scan, e.g. "Scan 2026-12-04 21-30". Latin digits so the file name sorts well. */
+private fun defaultScanName(): String =
+    "Scan " + SimpleDateFormat("yyyy-MM-dd HH-mm", Locale.US).format(Date())
+
+/** The name typed by the user, without a trailing ".pdf"; empty if nothing usable was typed. */
+private fun cleanScanName(input: String): String {
+    val n = input.trim()
+    return (if (n.endsWith(".pdf", ignoreCase = true)) n.dropLast(4) else n).trim()
+}
+
+/** Renames the created PDF in place when the name is changed after creating it. */
+private fun renameResult(job: JobState, name: String) {
+    if (job.running || name.isEmpty()) return
+    val file = job.results.singleOrNull() ?: return
+    val target = File(file.parentFile, Files.baseName("$name.pdf") + ".pdf")
+    if (target == file || target.exists()) return
+    if (file.renameTo(target)) job.results = listOf(target)
+}
 
 private fun newPage(id: Long, file: File, filter: Int, corners: List<Float>?): ScanPage {
     val page = ScanPage(id, file, filter = filter)
@@ -124,6 +146,8 @@ fun ScannerScreen(onBack: () -> Unit) {
     var editing by remember { mutableStateOf<Long?>(null) }
     var a4 by remember { mutableStateOf(true) }
     var defaultFilter by remember { mutableStateOf(ScanFilters.AUTO) }
+    val defaultName = rememberSaveable { defaultScanName() }
+    var fileName by rememberSaveable { mutableStateOf(defaultName) }
 
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val f = cameraPath?.let { File(it) }
@@ -211,8 +235,13 @@ fun ScannerScreen(onBack: () -> Unit) {
             }
         }
         SwitchRow(R.string.opt_fit_a4, a4) { a4 = it }
+        TextInput(R.string.scan_file_name, fileName, { value ->
+            fileName = value
+            renameResult(job, cleanScanName(value))
+        }, hint = R.string.scan_file_name_hint)
         JobSection(job, pages.isNotEmpty(), R.string.action_create_pdf) {
             val list = pages.toList()
+            val name = cleanScanName(fileName).ifEmpty { defaultName }
             job.run(scope) { progress ->
                 val files = ArrayList<Uri>()
                 val stamp = System.currentTimeMillis()
@@ -224,7 +253,7 @@ fun ScannerScreen(onBack: () -> Unit) {
                     files.add(Uri.fromFile(out))
                     progress((i + 1f) / (2f * list.size))
                 }
-                engine.imagesToPdf(files, a4, 0.9f) { p -> progress(0.5f + p / 2f) }
+                engine.imagesToPdf(files, a4, 0.9f, { p -> progress(0.5f + p / 2f) }, baseName = name)
             }
         }
     }

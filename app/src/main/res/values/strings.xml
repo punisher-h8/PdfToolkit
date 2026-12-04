@@ -213,6 +213,8 @@
     <string name="scan_filter_bw">Black and white</string>
     <string name="scan_crop">Crop</string>
     <string name="scan_crop_hint">Drag the four corners onto the corners of the paper</string>
+    <string name="scan_file_name">File name</string>
+    <string name="scan_file_name_hint">The PDF is saved and shared with this name. You can change it after creating too.</string>
     <string name="cmp_title">PDF comparison report</string>
     <string name="cmp_summary">Pages with differences: %1$d of %2$d</string>
     <string name="cmp_page">Page %1$d</string>
